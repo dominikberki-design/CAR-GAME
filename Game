@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Autós Játék</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #f0f0f0;
+        }
+        canvas {
+            display: block;
+            margin: 0 auto;
+            background-color: #d0d0d0;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="gameCanvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const carWidth = 50;
+        const carHeight = 100;
+        let carX = canvas.width / 2 - carWidth / 2;
+        let carY = canvas.height - carHeight - 20;
+        const carSpeed = 5;
+
+        let moveLeft = false;
+        let moveRight = false;
+        let moveUp = false;
+        let moveDown = false;
+
+        // Út és forgalom beállítások
+        const roadWidth = 400;
+        const laneWidth = 120;
+        let cars = []; // Forgalom tárolása
+        const carSpeedOnRoad = 2;
+
+        // Az út mozgásához
+        let roadY = 0;
+
+        // Billentyűzet események kezelése
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'a' || event.key === 'A') moveLeft = true;
+            if (event.key === 'd' || event.key === 'D') moveRight = true;
+            if (event.key === 'w' || event.key === 'W') moveUp = true;
+            if (event.key === 's' || event.key === 'S') moveDown = true;
+        });
+
+        document.addEventListener('keyup', (event) => {
+            if (event.key === 'a' || event.key === 'A') moveLeft = false;
+            if (event.key === 'd' || event.key === 'D') moveRight = false;
+            if (event.key === 'w' || event.key === 'W') moveUp = false;
+            if (event.key === 's' || event.key === 'S') moveDown = false;
+        });
+
+        // Autó mozgás frissítése
+        function updateCar() {
+            if (moveLeft && carX > laneWidth) carX -= carSpeed;
+            if (moveRight && carX < canvas.width - carWidth - laneWidth) carX += carSpeed;
+            if (moveUp && carY > 0) carY -= carSpeed;
+            if (moveDown && carY < canvas.height - carHeight) carY += carSpeed;
+        }
+
+        // Út és forgalom kirajzolása
+        function drawRoad() {
+            ctx.fillStyle = '#333';
+            ctx.fillRect(canvas.width / 2 - roadWidth / 2, roadY, roadWidth, canvas.height); // Az út
+
+            ctx.fillStyle = '#fff';
+            // Fehér sávok
+            for (let i = roadY; i < canvas.height + roadY; i += 50) {
+                ctx.fillRect(canvas.width / 2 - roadWidth / 2 + roadWidth / 2 - laneWidth / 2, i, laneWidth, 20);
+            }
+        }
+
+        // Forgalom generálása
+        function createTraffic() {
+            if (Math.random() < 0.02) {
+                const lane = Math.floor(Math.random() * 2); // Két sáv közül választ
+                const trafficCar = {
+                    x: lane === 0 ? canvas.width / 2 - roadWidth / 2 + laneWidth / 2 : canvas.width / 2 + roadWidth / 2 - laneWidth / 2,
+                    y: -carHeight,
+                    lane: lane
+                };
+                cars.push(trafficCar);
+            }
+        }
+
+        // Forgalom frissítése és kirajzolása
+        function updateTraffic() {
+            ctx.fillStyle = 'blue';
+            for (let i = 0; i < cars.length; i++) {
+                cars[i].y += carSpeedOnRoad;
+                ctx.fillRect(cars[i].x, cars[i].y, carWidth, carHeight);
+
+                // Töröljük a kilépett autókat
+                if (cars[i].y > canvas.height + roadY) {
+                    cars.splice(i, 1);
+                    i--;
+                }
+            }
+        }
+
+        // Kollision detektálás
+        function checkCollision() {
+            for (let i = 0; i < cars.length; i++) {
+                if (
+                    carX < cars[i].x + carWidth &&
+                    carX + carWidth > cars[i].x &&
+                    carY < cars[i].y + carHeight &&
+                    carY + carHeight > cars[i].y
+                ) {
+                    // Ha ütközünk, a játékot leállítjuk
+                    alert('Ütközés történt! A játék véget ért!');
+                    window.location.reload();
+                }
+            }
+        }
+
+        // Játék frissítése
+        function gameLoop() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height); // Képernyő törlés
+
+            roadY += carSpeedOnRoad; // Az út lefelé halad
+
+            if (roadY >= canvas.height) {
+                roadY = 0; // Ha az út elérte a végét, kezdődik az elejéről
+            }
+
+            drawRoad();
+            updateTraffic();
+            createTraffic();
+            updateCar();
+            checkCollision();
+
+            // Autó kirajzolása
+            ctx.fillStyle = 'red';
+            ctx.fillRect(carX, carY, carWidth, carHeight);
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        gameLoop(); // Játék indítása
+    </script>
+</body>
+</html>
